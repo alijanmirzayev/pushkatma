@@ -244,7 +244,7 @@ const REVEAL_DELAY = 3000; // 3 saniyə
 const POTS = {
   strong: {label:"Güclü", leagues:["Premier League","LaLiga","Serie A","Bundesliga","Ligue 1"]},
   mid:    {label:"Orta",  leagues:["Liga Portugal","Eredivisie","Süper Lig","Saudi Pro League","Belgian Pro League","Championship","MLS","Liga Profesional"]},
-  weak:   {label:"Zəif",  leagues:["Scottish Premiership","Austrian Bundesliga","Swiss Super League","Danish Superliga","Eliteserien","Allsvenskan","Ekstraklasa","2. Bundesliga","Serie B","LaLiga Hypermotion","Ligue 2","K League 1","A-League","League One"]}
+  weak:   {label:"Zəif",  leagues:["Scottish Premiership","Austrian Bundesliga","Swiss Super League","Danish Superliga","Eliteserien","Allsvenskan","Ekstraklasa","K League 1","A-League"]}
 };
 
 /* ===== Hər liqanın klubları ===== */
@@ -268,14 +268,9 @@ const CLUBS = Object.fromEntries(Object.entries({
   "Danish Superliga": "AGF|Brøndby|FC Fredericia|FC København|FC Midtjylland|FC Nordsjælland|OB|Randers|Silkeborg|SønderjyskE|Vejle|Viborg",
   "Eliteserien": "Bodø/Glimt|Brann|Bryne|Fredrikstad|HamKam|Haugesund|KFUM Oslo|Kristiansund|Molde|Rosenborg|Sandefjord|Sarpsborg 08|Strømsgodset|Tromsø|Viking|Vålerenga",
   "Allsvenskan": "AIK|BK Häcken|Brommapojkarna|Degerfors|Djurgården|GAIS|Halmstads BK|Hammarby|IF Elfsborg|IFK Göteborg|IFK Norrköping|IFK Värnamo|IK Sirius|Malmö FF|Mjällby|Östers IF",
-  "Ekstraklasa": "Arka Gdynia|Bruk-Bet Termalica|Cracovia|GKS Katowice|Górnik Zabrze|Jagiellonia|Korona Kielce|Lech Poznań|Lechia Gdańsk|Legia Warszawa|Motor Lublin|Piast Gliwice|Pogoń Szczecin|Radomiak Radom|Raków Częstochowa|Widzew Łódź|Wisła Płock|Zagłębie Lubin",
-  "2. Bundesliga": "Arminia Bielefeld|VfL Bochum|Eintracht Braunschweig|SV Darmstadt 98|Dynamo Dresden|SV Elversberg|Fortuna Düsseldorf|Greuther Fürth|Hannover 96|Hertha BSC|1. FC Kaiserslautern|Karlsruher SC|Holstein Kiel|1. FC Magdeburg|Preußen Münster|1. FC Nürnberg|SC Paderborn|Schalke 04",
-  "Serie B": "Avellino|Bari|Carrarese|Catanzaro|Cesena|Empoli|Frosinone|Juve Stabia|Mantova|Modena|Monza|Padova|Palermo|Pescara|Reggiana|Sampdoria|Spezia|Südtirol|Venezia|Virtus Entella",
-  "LaLiga Hypermotion": "Albacete|Almería|Andorra|Burgos|Cádiz|Castellón|Ceuta|Córdoba|Cultural Leonesa|Deportivo La Coruña|Eibar|Granada|Huesca|Las Palmas|Leganés|Málaga|Mirandés|Racing Santander|Real Sociedad B|Real Valladolid|Real Zaragoza|Sporting Gijón",
-  "Ligue 2": "Amiens|Annecy|Bastia|Boulogne|Clermont|Dunkerque|Grenoble|Guingamp|Laval|Le Mans|Montpellier|Nancy|Pau|Red Star|Reims|Rodez|Saint-Étienne|Troyes",
+  "Ekstraklasa": "Arka Gdynia|Bruk-Bet Termalica|Cracovia|GKS Katowice|Górnik Zabrze|Jagiellonia|Korona Kielce|Lech Poznań|Lechia Gdańsk|Legia Warszawa|Motor Lublin|Piast Gliwice|Pogoń Szczecin|Radomiak Radom|Raków Częstochowa|Widzew Łódź|Wisła Płock|Zagłębie Lubin",
   "K League 1": "FC Anyang|Daegu FC|Daejeon Hana Citizen|Gangwon FC|Gimcheon Sangmu|Gwangju FC|Jeju SK|Jeonbuk Hyundai|Pohang Steelers|FC Seoul|Suwon FC|Ulsan HD",
-  "A-League": "Adelaide United|Auckland FC|Brisbane Roar|Central Coast Mariners|Macarthur FC|Melbourne City|Melbourne Victory|Newcastle Jets|Perth Glory|Sydney FC|Wellington Phoenix|Western Sydney Wanderers",
-  "League One": "AFC Wimbledon|Barnsley|Blackpool|Bolton Wanderers|Bradford City|Burton Albion|Cardiff City|Doncaster Rovers|Exeter City|Huddersfield Town|Leyton Orient|Lincoln City|Luton Town|Mansfield Town|Northampton Town|Peterborough United|Plymouth Argyle|Port Vale|Reading|Rotherham United|Stevenage|Stockport County|Wigan Athletic|Wycombe Wanderers"
+  "A-League": "Adelaide United|Auckland FC|Brisbane Roar|Central Coast Mariners|Macarthur FC|Melbourne City|Melbourne Victory|Newcastle Jets|Perth Glory|Sydney FC|Wellington Phoenix|Western Sydney Wanderers",
 }).map(([k, v]) => [k, v.split("|")]));
 
 function potOf(lg){ return Object.keys(POTS).find(p => POTS[p].leagues.includes(lg)); }
