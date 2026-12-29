@@ -55,6 +55,27 @@
   .card input{width:100%;margin-bottom:9px;padding:11px 13px;border-radius:9px;border:1px solid rgba(255,255,255,.18);
     background:rgba(2,3,31,.6);color:#fff;font-family:inherit;font-size:14px;outline:none;transition:.2s}
   .card input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,225,255,.2)}
+  .card label{display:block;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);font-weight:700;margin:4px 0 5px}
+  .card select{width:100%;margin-bottom:9px;padding:11px 13px;border-radius:9px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(2,3,31,.6);color:#fff;font-family:inherit;font-size:14px;outline:none;transition:.2s;cursor:pointer}
+  .card select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,225,255,.2)}
+  .card select option{background:var(--navy);color:#fff}
+  .card select option:disabled{color:#5c6390}
+  .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:22px;border:1px dashed rgba(255,255,255,.2);border-radius:14px;font-size:14px}
+
+  /* ---------- Liqalar ---------- */
+  .leagues{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:6px}
+  .league{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.14);
+    border-radius:14px;padding:14px 10px;text-align:center;opacity:0;transform:translateY(14px) scale(.95);transition:.6s cubic-bezier(.2,.8,.2,1)}
+  .league.show{opacity:1;transform:none}
+  .league .lg-n{font-size:11px;letter-spacing:2px;color:var(--muted);font-weight:700;text-transform:uppercase}
+  .league .lg-name{font-weight:900;font-size:16px;margin:6px 0 8px}
+  .pot{display:inline-block;font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:800;padding:4px 10px;border-radius:20px}
+  .pot.strong{background:rgba(24,194,122,.2);color:#4fe0a2;border:1px solid rgba(24,194,122,.5)}
+  .pot.mid{background:rgba(232,194,106,.18);color:#f0cf7f;border:1px solid rgba(232,194,106,.5)}
+  .pot.weak{background:rgba(226,75,91,.18);color:#ff8794;border:1px solid rgba(226,75,91,.5)}
+  .club .lgt{font-size:10px;letter-spacing:1px;color:var(--muted);font-weight:600}
+  @media(max-width:640px){.leagues{grid-template-columns:repeat(2,1fr)}.league .lg-name{font-size:14px}}
 
   .actions{text-align:center;margin:26px 0 8px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
   button{font-family:inherit;font-weight:800;letter-spacing:2px;text-transform:uppercase;cursor:pointer;border:none;transition:.2s}
@@ -173,6 +194,12 @@
   <div class="section-head" style="margin-top:0"><h3>Kubok sayı</h3></div>
   <div class="trophies" id="trophies"></div>
 
+  <div class="section-head"><h3>Liqalar</h3></div>
+  <div class="leagues" id="leagues"></div>
+  <div class="actions" style="margin-top:14px">
+    <button class="btn-main" id="leagueBtn">Liqa püşkatması</button>
+  </div>
+
   <div class="section-head"><h3>Komandalar</h3></div>
   <div class="teams" id="teams"></div>
 
@@ -213,19 +240,116 @@ const YT_VIDEO_ID = "Gb1iGDchKYs";
 const REVEAL_DELAY = 3000; // 3 saniyə
 
 
-/* ===== Komanda kartları ===== */
-const teamsEl = document.getElementById("teams");
-for (let t = 1; t <= 3; t++) {
-  const card = document.createElement("div");
-  card.className = "card";
-  card.innerHTML = `<h2><span class="badge">${TEAM_NAMES[t][0]}</span>${TEAM_NAMES[t]}</h2>` +
-    [0,1,2,3].map(i => `<input data-team="${t}" placeholder="Komanda ${i+1}">`).join("");
-  teamsEl.appendChild(card);
-}
+/* ===== Liqa torbaları ===== */
+const POTS = {
+  strong: {label:"Güclü", leagues:["Premier League","LaLiga","Serie A","Bundesliga","Ligue 1"]},
+  mid:    {label:"Orta",  leagues:["Liga Portugal","Eredivisie","Süper Lig","Saudi Pro League","Belgian Pro League","Championship","MLS","Liga Profesional"]},
+  weak:   {label:"Zəif",  leagues:["Scottish Premiership","Austrian Bundesliga","Swiss Super League","Danish Superliga","Eliteserien","Allsvenskan","Ekstraklasa","2. Bundesliga","Serie B","LaLiga Hypermotion","Ligue 2","K League 1","A-League","League One"]}
+};
+
+/* ===== Hər liqanın klubları ===== */
+const CLUBS = Object.fromEntries(Object.entries({
+  "Premier League": "Arsenal|Aston Villa|Bournemouth|Brentford|Brighton|Burnley|Chelsea|Crystal Palace|Everton|Fulham|Leeds United|Liverpool|Manchester City|Manchester United|Newcastle United|Nottingham Forest|Sunderland|Tottenham Hotspur|West Ham United|Wolverhampton",
+  "LaLiga": "Alavés|Athletic Club|Atlético de Madrid|FC Barcelona|Celta de Vigo|Elche|Espanyol|Getafe|Girona|Levante|Mallorca|Osasuna|Rayo Vallecano|Real Betis|Real Madrid|Real Oviedo|Real Sociedad|Sevilla|Valencia|Villarreal",
+  "Serie A": "Atalanta|Bologna|Cagliari|Como|Cremonese|Fiorentina|Genoa|Hellas Verona|Inter|Juventus|Lazio|Lecce|Milan|Napoli|Parma|Pisa|Roma|Sassuolo|Torino|Udinese",
+  "Bundesliga": "FC Augsburg|Bayer Leverkusen|Bayern München|Borussia Dortmund|Borussia Mönchengladbach|Eintracht Frankfurt|SC Freiburg|Hamburger SV|1. FC Heidenheim|TSG Hoffenheim|1. FC Köln|RB Leipzig|Mainz 05|FC St. Pauli|VfB Stuttgart|Union Berlin|Werder Bremen|VfL Wolfsburg",
+  "Ligue 1": "Angers|Auxerre|Brest|Le Havre|Lens|Lille|Lorient|Lyon|Marseille|Metz|Monaco|Nantes|Nice|Paris FC|Paris Saint-Germain|Rennes|Strasbourg|Toulouse",
+  "Liga Portugal": "Alverca|Arouca|AVS|Benfica|Braga|Casa Pia|Estoril|Estrela Amadora|Famalicão|Gil Vicente|Moreirense|Nacional|FC Porto|Rio Ave|Santa Clara|Sporting CP|Tondela|Vitória SC",
+  "Eredivisie": "Ajax|AZ|Excelsior|Feyenoord|Fortuna Sittard|Go Ahead Eagles|FC Groningen|sc Heerenveen|Heracles Almelo|NAC Breda|NEC|PEC Zwolle|PSV|Sparta Rotterdam|Telstar|FC Twente|FC Utrecht|FC Volendam",
+  "Süper Lig": "Alanyaspor|Antalyaspor|Başakşehir|Beşiktaş|Çaykur Rizespor|Eyüpspor|Fatih Karagümrük|Fenerbahçe|Galatasaray|Gaziantep FK|Gençlerbirliği|Göztepe|Kasımpaşa|Kayserispor|Kocaelispor|Konyaspor|Samsunspor|Trabzonspor",
+  "Saudi Pro League": "Al Ahli|Al Ettifaq|Al Fateh|Al Fayha|Al Hazem|Al Hilal|Al Ittihad|Al Khaleej|Al Kholood|Al Najma|Al Nassr|Al Okhdood|Al Qadsiah|Al Riyadh|Al Shabab|Al Taawoun|Damac|NEOM",
+  "Belgian Pro League": "Anderlecht|Antwerp|Cercle Brugge|Charleroi|Club Brugge|Dender|Genk|Gent|La Louvière|KV Mechelen|OH Leuven|Sint-Truiden|Standard Liège|Union SG|Westerlo|Zulte Waregem",
+  "Championship": "Birmingham City|Blackburn Rovers|Bristol City|Charlton Athletic|Coventry City|Derby County|Hull City|Ipswich Town|Leicester City|Middlesbrough|Millwall|Norwich City|Oxford United|Portsmouth|Preston North End|QPR|Sheffield United|Sheffield Wednesday|Southampton|Stoke City|Swansea City|Watford|West Bromwich Albion|Wrexham",
+  "MLS": "Atlanta United|Austin FC|CF Montréal|Charlotte FC|Chicago Fire|Colorado Rapids|Columbus Crew|D.C. United|FC Cincinnati|FC Dallas|Houston Dynamo|Inter Miami|LA Galaxy|LAFC|Minnesota United|Nashville SC|New England Revolution|New York City FC|New York Red Bulls|Orlando City|Philadelphia Union|Portland Timbers|Real Salt Lake|San Diego FC|San Jose Earthquakes|Seattle Sounders|Sporting Kansas City|St. Louis City|Toronto FC|Vancouver Whitecaps",
+  "Liga Profesional": "Aldosivi|Argentinos Juniors|Atlético Tucumán|Banfield|Barracas Central|Belgrano|Boca Juniors|Central Córdoba|Defensa y Justicia|Deportivo Riestra|Estudiantes|Gimnasia La Plata|Godoy Cruz|Huracán|Independiente|Independiente Rivadavia|Instituto|Lanús|Newell's Old Boys|Platense|Racing Club|River Plate|Rosario Central|San Lorenzo|San Martín SJ|Sarmiento|Talleres|Tigre|Unión|Vélez Sarsfield",
+  "Scottish Premiership": "Aberdeen|Celtic|Dundee|Dundee United|Falkirk|Hearts|Hibernian|Kilmarnock|Livingston|Motherwell|Rangers|St Mirren",
+  "Austrian Bundesliga": "SCR Altach|Austria Wien|Blau-Weiß Linz|Grazer AK|TSV Hartberg|LASK|Rapid Wien|RB Salzburg|SV Ried|Sturm Graz|WSG Tirol|Wolfsberger AC",
+  "Swiss Super League": "FC Basel|Grasshoppers|Lausanne-Sport|FC Lugano|FC Luzern|Servette|FC Sion|FC St. Gallen|FC Thun|FC Winterthur|Young Boys|FC Zürich",
+  "Danish Superliga": "AGF|Brøndby|FC Fredericia|FC København|FC Midtjylland|FC Nordsjælland|OB|Randers|Silkeborg|SønderjyskE|Vejle|Viborg",
+  "Eliteserien": "Bodø/Glimt|Brann|Bryne|Fredrikstad|HamKam|Haugesund|KFUM Oslo|Kristiansund|Molde|Rosenborg|Sandefjord|Sarpsborg 08|Strømsgodset|Tromsø|Viking|Vålerenga",
+  "Allsvenskan": "AIK|BK Häcken|Brommapojkarna|Degerfors|Djurgården|GAIS|Halmstads BK|Hammarby|IF Elfsborg|IFK Göteborg|IFK Norrköping|IFK Värnamo|IK Sirius|Malmö FF|Mjällby|Östers IF",
+  "Ekstraklasa": "Arka Gdynia|Bruk-Bet Termalica|Cracovia|GKS Katowice|Górnik Zabrze|Jagiellonia|Korona Kielce|Lech Poznań|Lechia Gdańsk|Legia Warszawa|Motor Lublin|Piast Gliwice|Pogoń Szczecin|Radomiak Radom|Raków Częstochowa|Widzew Łódź|Wisła Płock|Zagłębie Lubin",
+  "2. Bundesliga": "Arminia Bielefeld|VfL Bochum|Eintracht Braunschweig|SV Darmstadt 98|Dynamo Dresden|SV Elversberg|Fortuna Düsseldorf|Greuther Fürth|Hannover 96|Hertha BSC|1. FC Kaiserslautern|Karlsruher SC|Holstein Kiel|1. FC Magdeburg|Preußen Münster|1. FC Nürnberg|SC Paderborn|Schalke 04",
+  "Serie B": "Avellino|Bari|Carrarese|Catanzaro|Cesena|Empoli|Frosinone|Juve Stabia|Mantova|Modena|Monza|Padova|Palermo|Pescara|Reggiana|Sampdoria|Spezia|Südtirol|Venezia|Virtus Entella",
+  "LaLiga Hypermotion": "Albacete|Almería|Andorra|Burgos|Cádiz|Castellón|Ceuta|Córdoba|Cultural Leonesa|Deportivo La Coruña|Eibar|Granada|Huesca|Las Palmas|Leganés|Málaga|Mirandés|Racing Santander|Real Sociedad B|Real Valladolid|Real Zaragoza|Sporting Gijón",
+  "Ligue 2": "Amiens|Annecy|Bastia|Boulogne|Clermont|Dunkerque|Grenoble|Guingamp|Laval|Le Mans|Montpellier|Nancy|Pau|Red Star|Reims|Rodez|Saint-Étienne|Troyes",
+  "K League 1": "FC Anyang|Daegu FC|Daejeon Hana Citizen|Gangwon FC|Gimcheon Sangmu|Gwangju FC|Jeju SK|Jeonbuk Hyundai|Pohang Steelers|FC Seoul|Suwon FC|Ulsan HD",
+  "A-League": "Adelaide United|Auckland FC|Brisbane Roar|Central Coast Mariners|Macarthur FC|Melbourne City|Melbourne Victory|Newcastle Jets|Perth Glory|Sydney FC|Wellington Phoenix|Western Sydney Wanderers",
+  "League One": "AFC Wimbledon|Barnsley|Blackpool|Bolton Wanderers|Bradford City|Burton Albion|Cardiff City|Doncaster Rovers|Exeter City|Huddersfield Town|Leyton Orient|Lincoln City|Luton Town|Mansfield Town|Northampton Town|Peterborough United|Plymouth Argyle|Port Vale|Reading|Rotherham United|Stevenage|Stockport County|Wigan Athletic|Wycombe Wanderers"
+}).map(([k, v]) => [k, v.split("|")]));
+
+function potOf(lg){ return Object.keys(POTS).find(p => POTS[p].leagues.includes(lg)); }
+function leagueOf(club){ return leagues.find(lg => (CLUBS[lg] || []).includes(club)) || ""; }
 
 /* ===== Köməkçilər ===== */
 function rand(n){ const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
 function shuffle(arr){ const a = arr.slice(); for (let i = a.length-1; i > 0; i--) { const j = rand(i+1); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+
+/* ===== Seçilmiş liqalar və klublar ===== */
+let leagues = [];                       // 4 liqa, püşkatma sırası ilə
+let picks = {1:[], 2:[], 3:[]};         // picks[team][i] = leagues[i]-dən seçilmiş klub
+const DRAFT_KEY = "pushkatma_draft";
+function saveDraft(){ try { localStorage.setItem(DRAFT_KEY, JSON.stringify({leagues, picks})); } catch(e) {} }
+
+function renderLeagues(animate){
+  const el = document.getElementById("leagues");
+  if (!leagues.length) { el.innerHTML = ""; return; }
+  el.innerHTML = leagues.map((lg, i) => {
+    const p = potOf(lg);
+    return `<div class="league ${animate ? "" : "show"}" id="lg${i}">
+      <div class="lg-n">Liqa ${i+1}</div><div class="lg-name">${esc(lg)}</div>
+      <span class="pot ${p}">${POTS[p].label}</span></div>`;
+  }).join("");
+}
+
+function renderTeams(){
+  const teamsEl = document.getElementById("teams");
+  if (!leagues.length) { teamsEl.innerHTML = `<div class="empty">Əvvəlcə liqa püşkatmasını keçir.</div>`; return; }
+  teamsEl.innerHTML = [1,2,3].map(t => `
+    <div class="card"><h2><span class="badge">${esc(TEAM_NAMES[t][0])}</span>${esc(TEAM_NAMES[t])}</h2>
+      ${leagues.map((lg, i) => `<label>${esc(lg)}</label>
+        <select data-team="${t}" data-lg="${i}">
+          <option value="">— Klub seç —</option>
+          ${CLUBS[lg].map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
+        </select>`).join("")}
+    </div>`).join("");
+  teamsEl.querySelectorAll("select[data-team]").forEach(sel => {
+    sel.value = (picks[sel.dataset.team] || [])[sel.dataset.lg] || "";
+    sel.addEventListener("change", () => {
+      (picks[sel.dataset.team] = picks[sel.dataset.team] || [])[sel.dataset.lg] = sel.value;
+      updateTaken(); saveDraft();
+    });
+  });
+  updateTaken();
+}
+
+/* eyni liqada başqa oyunçunun seçdiyi klub bağlanır */
+function updateTaken(){
+  document.querySelectorAll("select[data-team]").forEach(sel => {
+    const i = sel.dataset.lg, t = sel.dataset.team;
+    const taken = [1,2,3].filter(o => String(o) !== t).map(o => (picks[o] || [])[i]).filter(Boolean);
+    [...sel.options].forEach(op => { op.disabled = op.value !== "" && taken.includes(op.value); });
+  });
+}
+
+async function drawLeagues(){
+  const hasPicks = [1,2,3].some(t => (picks[t] || []).some(Boolean));
+  if ((matches.length || hasPicks) && !confirm("Liqalar yenidən seçilsin? Seçilmiş klublar və oyunlar silinəcək.")) return;
+  resetDraw();
+  const pick = arr => arr[rand(arr.length)];
+  leagues = shuffle([pick(POTS.strong.leagues), ...shuffle(POTS.mid.leagues).slice(0, 2), pick(POTS.weak.leagues)]);
+  picks = {1:[], 2:[], 3:[]};
+  saveDraft();
+  setBusy(true);
+  renderLeagues(true);
+  document.getElementById("teams").innerHTML = "";
+  for (let i = 0; i < leagues.length; i++) {
+    await sleep(800);
+    document.getElementById("lg" + i).classList.add("show");
+  }
+  renderTeams();
+  setBusy(false);
+}
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -257,7 +381,7 @@ let teamsData = {};
 
 function readTeams(){
   const teams = {1:[],2:[],3:[]};
-  document.querySelectorAll("input[data-team]").forEach(inp => { const v = inp.value.trim(); if (v) teams[inp.dataset.team].push(v); });
+  for (let t = 1; t <= 3; t++) teams[t] = leagues.map((_, i) => (picks[t] || [])[i]).filter(Boolean);
   return teams;
 }
 
@@ -277,10 +401,11 @@ function randomOrder(){
 async function draw(){
   const err = document.getElementById("error"), status = document.getElementById("status");
   err.textContent = "";
+  if (leagues.length !== 4) { err.textContent = "Əvvəlcə liqa püşkatmasını keçir."; return; }
   const teams = readTeams();
-  for (let t = 1; t <= 3; t++) if (teams[t].length !== 4) { err.textContent = `${TEAM_NAMES[t]} üçün 4 komanda yazılmalıdır.`; return; }
-  const all = [...teams[1],...teams[2],...teams[3]].map(s => s.toLowerCase());
-  if (new Set(all).size !== all.length) { err.textContent = "Komanda adları təkrarlanmamalıdır."; return; }
+  for (let t = 1; t <= 3; t++) if (teams[t].length !== 4) { err.textContent = `${TEAM_NAMES[t]} hər liqadan 1 klub seçməlidir.`; return; }
+  const all = [...teams[1],...teams[2],...teams[3]];
+  if (new Set(all).size !== all.length) { err.textContent = "Eyni liqadan eyni klub iki dəfə seçilə bilməz."; return; }
   teamsData = teams;
 
   const pool = {1:shuffle(teams[1]), 2:shuffle(teams[2]), 3:shuffle(teams[3])};
@@ -319,7 +444,8 @@ async function draw(){
 function setBusy(b){
   document.getElementById("drawBtn").disabled = b;
   document.getElementById("clearBtn").disabled = b;
-  document.querySelectorAll("input[data-team]").forEach(i => i.disabled = b);
+  document.getElementById("leagueBtn").disabled = b;
+  document.querySelectorAll("select[data-team]").forEach(i => i.disabled = b);
 }
 
 function matchHTML(m){
@@ -327,13 +453,13 @@ function matchHTML(m){
   <div class="match" id="m${m.n}">
     <div class="match-top"><span>Oyun <b>${m.n}</b></span><span>${esc(TEAM_NAMES[m.home.team])} vs ${esc(TEAM_NAMES[m.away.team])}</span></div>
     <div class="match-body">
-      <div class="club home"><span class="name">${esc(m.home.club)}</span><span class="tm">${esc(TEAM_NAMES[m.home.team])}</span></div>
+      <div class="club home"><span class="name">${esc(m.home.club)}</span><span class="lgt">${esc(leagueOf(m.home.club))}</span><span class="tm">${esc(TEAM_NAMES[m.home.team])}</span></div>
       <div class="score">
         <input type="number" min="0" max="99" id="hs${m.n}" inputmode="numeric">
         <span>:</span>
         <input type="number" min="0" max="99" id="as${m.n}" inputmode="numeric">
       </div>
-      <div class="club"><span class="name">${esc(m.away.club)}</span><span class="tm">${esc(TEAM_NAMES[m.away.team])}</span></div>
+      <div class="club"><span class="name">${esc(m.away.club)}</span><span class="lgt">${esc(leagueOf(m.away.club))}</span><span class="tm">${esc(TEAM_NAMES[m.away.team])}</span></div>
       <button class="confirm" onclick="toggleConfirm(${m.n})" id="btn${m.n}">Təsdiqlə</button>
     </div>
   </div>`;
@@ -363,17 +489,26 @@ function toggleConfirm(n){
 /* ===== Oyunlar, skorlar və xal cədvəli brauzerdə yadda saxlanır ===== */
 const STATE_KEY = "pushkatma_state";
 function saveState(){
-  try { localStorage.setItem(STATE_KEY, JSON.stringify({matches, teamsData, awardedTo})); } catch(e) {}
+  try { localStorage.setItem(STATE_KEY, JSON.stringify({matches, teamsData, awardedTo, leagues})); } catch(e) {}
 }
 function restoreState(){
+  // liqalar və klub seçimləri (oyun püşkatmasından əvvəl də saxlanır)
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY));
+    if (d && Array.isArray(d.leagues) && d.leagues.length === 4 && d.leagues.every(lg => CLUBS[lg])) {
+      leagues = d.leagues; picks = d.picks || {1:[],2:[],3:[]};
+    }
+  } catch(e) {}
+  renderLeagues(); renderTeams();
+
   let st = null;
   try { st = JSON.parse(localStorage.getItem(STATE_KEY)); } catch(e) {}
   if (!st || !Array.isArray(st.matches) || st.matches.length !== 6 || !st.teamsData) return;
   matches = st.matches; teamsData = st.teamsData; awardedTo = st.awardedTo || null;
-
-  // komanda xanalarını doldur
-  for (let t = 1; t <= 3; t++)
-    document.querySelectorAll(`input[data-team="${t}"]`).forEach((inp, i) => inp.value = (teamsData[t] || [])[i] || "");
+  if (!leagues.length && Array.isArray(st.leagues) && st.leagues.length === 4 && st.leagues.every(lg => CLUBS[lg])) {
+    leagues = st.leagues; picks = {1:[...teamsData[1]], 2:[...teamsData[2]], 3:[...teamsData[3]]};
+    renderLeagues(); renderTeams();
+  }
 
   // oyunları göstər
   document.getElementById("matches").innerHTML = matches.map(matchHTML).join("");
@@ -485,14 +620,22 @@ function renderChecks(){
 }
 
 document.getElementById("drawBtn").addEventListener("click", draw);
-document.getElementById("clearBtn").addEventListener("click", () => {
-  if (matches.length && !confirm("Oyunlar və skorlar silinsin? (Kubok sayı qalacaq)")) return;
-  document.querySelectorAll("input[data-team]").forEach(i => i.value = "");
+document.getElementById("leagueBtn").addEventListener("click", drawLeagues);
+
+/* oyunları və skorları sıfırla (kubok sayı qalır) */
+function resetDraw(){
   document.getElementById("result").style.display = "none";
   document.getElementById("error").textContent = "";
   document.getElementById("status").textContent = "";
   matches = []; awardedTo = null; teamsData = {};
   try { localStorage.removeItem(STATE_KEY); } catch(e) {}
+}
+document.getElementById("clearBtn").addEventListener("click", () => {
+  if (!confirm("Liqalar, klublar, oyunlar və skorlar silinsin? (Kubok sayı qalacaq)")) return;
+  resetDraw();
+  leagues = []; picks = {1:[],2:[],3:[]};
+  try { localStorage.removeItem(DRAFT_KEY); } catch(e) {}
+  renderLeagues(); renderTeams();
 });
 
 restoreState();
